@@ -7,7 +7,10 @@ import Button from "@mui/material/Button";
 import axios from "axios";
 import { useTranslation } from "react-i18next";
 import moment from "moment/min/moment-with-locales";
-  
+  import { useSelector, useDispatch } from 'react-redux'
+import { fetchWeather } from "./features/changeResult/changeResult";
+import CircularProgress from '@mui/material/CircularProgress';
+
 const theme = createTheme({
   typography: {
     fontFamily: ["Poppins"],
@@ -16,15 +19,14 @@ const theme = createTheme({
  const App = () => {
 
   const { t, i18n } = useTranslation();
-  const [temp, setTemp] = useState({
-    number: null,
-    min: null,
-    max: null,
-    description: null,
-    icon: null,
-  });
+ 
   const [language, setLanguage] = useState("ar");
+  const tempResult = useSelector((state) => state.changeResult.changeResult)
+  const temp = useSelector((state) => state.changeResult.weatherData)
+  const isLoading = useSelector((state) => state.changeResult.loading)
+  const dispatch = useDispatch()
 
+  console.log(tempResult)
 const date = moment().locale(language).format("LL");
 function handleClick() {
   if (language === "ar") {
@@ -37,37 +39,10 @@ function handleClick() {
     setLanguage("ar");
   }
 }
-   let cancelAxios = null;
-  const lat = 37.0;
-  const lon = -95.7;
-  const apiKey = "75262a4ce5134e888807777da946cae2";
-  const apiUrl = `https://api.openweathermap.org/data/2.5/weather?lat=${lat}&lon=${lon}&appid=${apiKey}`;
  
   useEffect(() => {
-    i18n.changeLanguage("ar");
-
-    axios
-      .get(apiUrl, {
-        cancelToken: new axios.CancelToken((cancel) => {
-          cancelAxios = cancel;
-        }),
-      })
-      .then((response) => {
-         const temp = Math.round(response.data.main.temp - 273.15);
-        setTemp({
-          number: temp,
-          min: Math.round(response.data.main.temp_min - 273.15),
-          max: Math.round(response.data.main.temp_max - 273.15),
-          description: response.data.weather[0].description,
-          icon: response.data.weather[0].icon,
-        });
-       })
-      .catch(function (response) {
-        throw new Error("Error fetching weather data: " + response);
-       });
-    return () => {
-      cancelAxios();
-    };
+    dispatch(fetchWeather());
+    i18n.changeLanguage(language);
   }, []);
   return (
     <>
@@ -126,9 +101,13 @@ function handleClick() {
                       justifyContent: "space-between",
                     }}
                   >
-                    <Typography variant="h1" style={{ textAlign: "right" }}>
-                      {temp.number}
-                    </Typography>
+                    {isLoading ? (
+                      <CircularProgress size="30px" aria-label="Loading…"/>
+                    ) : (
+                      <Typography variant="h1" style={{ textAlign: "right" }}>
+                        {temp.number}
+                      </Typography>
+                    )}
                     <img style={{ width: '100px' }}
                       src={`https://openweathermap.org/img/wn/${temp.icon}.png`}
                       alt={temp.description}
